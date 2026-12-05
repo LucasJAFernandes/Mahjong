@@ -1,0 +1,163 @@
+@import 'tailwindcss';
+
+/* Visual: feltro, laca e marfim */
+@theme {
+  --color-ground: #0a1c15;
+  --color-panel: #112a20;
+  --color-panel-2: #17372b;
+  --color-inset: #0b1f17;
+  --color-felt: #14513c;
+  --color-felt-deep: #0c3527;
+  --color-felt-light: #1e6b4f;
+  --color-ivory: #f4ecd6;
+  --color-ink: #e8efe6;
+  --color-soft: #d6e6da;
+  --color-muted: #9db3a5;
+  --color-line: rgb(255 255 255 / 0.12);
+  --color-lacquer: #9b2222;
+  --color-lacquer-hi: #d4453a;
+  --color-gold: #e3bb55;
+  --color-gold-dim: #9d8238;
+  --color-jade: #2a9470;
+  --color-pos: #7fe0a8;
+  --color-neg: #ff9288;
+
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Mahjong CJK', 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+
+  --animate-float: float 4.6s ease-in-out infinite;
+  --animate-land: land 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+  --animate-last: pulse-gold 1.4s ease-in-out infinite;
+  --animate-land-last: land 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.15) both, pulse-gold 1.4s 0.6s ease-in-out infinite;
+  --animate-roll: roll 1.1s ease-out both;
+  --animate-draw: draw 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+  --animate-deal: deal 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.1) both;
+  --animate-flip: flip 0.55s ease-out both;
+  --animate-banner: banner 1.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-fade: fade 0.25s both;
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-9px) rotate(3deg); }
+  }
+  @keyframes land {
+    0% { transform: translate(var(--fx), var(--fy)) scale(1.9) rotate(-14deg); opacity: 0; }
+    55% { opacity: 1; }
+    100% { transform: none; opacity: 1; }
+  }
+  @keyframes pulse-gold {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(227 187 85 / 0); }
+    50% { box-shadow: 0 0 14px 2px rgb(227 187 85 / 0.7); }
+  }
+  @keyframes roll {
+    0% { transform: translateY(-26px) rotate(-420deg); opacity: 0; }
+    70% { transform: translateY(2px) rotate(12deg); opacity: 1; }
+    100% { transform: none; }
+  }
+  @keyframes draw {
+    0% { transform: translate(-30px, -90px) scale(0.7) rotate(18deg); opacity: 0; }
+    100% { transform: none; opacity: 1; }
+  }
+  @keyframes deal {
+    0% { transform: translateY(-70px) scale(0.5) rotateX(70deg); opacity: 0; }
+    100% { transform: none; opacity: 1; }
+  }
+  @keyframes flip {
+    0% { transform: rotateY(90deg) scale(0.8); opacity: 0; }
+    100% { transform: none; opacity: 1; }
+  }
+  @keyframes banner {
+    0% { transform: translate(-50%, -50%) scale(0.2) rotate(-8deg); opacity: 0; }
+    18% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+    30% { transform: translate(-50%, -50%) scale(1); }
+    80% { opacity: 1; }
+    100% { transform: translate(-50%, -62%) scale(1); opacity: 0; }
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes rise {
+    from { transform: translateY(24px) scale(0.97); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+}
+
+/* barra do tempo para reclamar um descarte */
+@keyframes shrink {
+  from { transform: scaleX(var(--from, 1)); }
+  to { transform: scaleX(0); }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    /* largura das peças: mão, descartes e adversários */
+    --hand-w: clamp(19px, 5.3vw, 44px);
+    --pool-w: clamp(17px, 3.4vw, 27px);
+    --opp-w: clamp(15px, 2.8vw, 25px);
+  }
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-block: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+    background: var(--color-ground) radial-gradient(1200px 600px at 50% -10%, #14392b 0, transparent 70%);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-serif);
+    font-weight: 900;
+    text-wrap: balance;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Peça: o tamanho vem de --tile-w, definido por quem a contém */
+  .tile {
+    position: relative;
+    display: block;
+    flex: none;
+    width: var(--tile-w, var(--hand-w));
+    aspect-ratio: 60 / 88;
+    user-select: none;
+    -webkit-user-select: none;
+    transition:
+      transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+      translate 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+      filter 0.16s;
+  }
+  .tile > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35));
+  }
+}
+
+@utility label-caps {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

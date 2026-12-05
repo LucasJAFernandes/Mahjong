@@ -1,0 +1,36 @@
+{
+  "name": "mahjong-mesa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Mahjong de Hong Kong — React, Express, Tailwind e Tauri",
+  "license": "MIT",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n servidor,web -c green,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client && npm run build -w server",
+    "start": "npm run start -w server",
+    "test": "vitest run",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "desktop:dev": "concurrently -k -n servidor,app -c green,magenta \"npm run dev -w server\" \"npm run tauri -w client -- dev\"",
+    "desktop:build": "npm run tauri -w client -- build"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@mahjong/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
+  }
+}
