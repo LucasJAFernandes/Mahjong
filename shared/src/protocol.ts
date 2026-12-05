@@ -1,4 +1,4 @@
-import type { Action } from './types';
+import type { Action, GameVariant } from './types';
 import type { PlayerView } from './view';
 
 export const BOT_NAMES = ['Bot Mei', 'Bot Lao', 'Bot Jun', 'Bot Wen'] as const;
@@ -29,6 +29,7 @@ export interface TableSeat {
 /** Estado de uma mesa online, tal como é enviado a cada pessoa. */
 export interface TableState {
   code: string;
+  variant: GameVariant;
   isHost: boolean;
   seats: TableSeat[];
   spectators: number;
@@ -38,7 +39,7 @@ export interface TableState {
 export type Reply<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
 export interface ClientToServerEvents {
-  'table:create': (data: { name: string; minFan: number }, reply: (r: Reply<{ code: string }>) => void) => void;
+  'table:create': (data: { name: string; minFan: number; variant: GameVariant }, reply: (r: Reply<{ code: string }>) => void) => void;
   'table:join': (data: { code: string; name: string }, reply: (r: Reply<{ code: string }>) => void) => void;
   'table:leave': () => void;
   'table:start': () => void;

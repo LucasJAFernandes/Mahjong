@@ -1,6 +1,6 @@
-# Cria os instaladores para Windows, macOS e Linux e junta-os a uma "Release".
-# Correr à mão (separador Actions) ou ao enviar uma etiqueta v1.0.0.
-name: App de desktop
+# Builds installers for Windows, macOS, and Linux and publishes them to a GitHub Release.
+# Run manually from Actions or push a version tag such as v1.0.0.
+name: Desktop releases
 
 on:
   workflow_dispatch:
@@ -27,7 +27,7 @@ jobs:
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v7
-      - name: Dependências do Linux
+      - name: Linux dependencies
         if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
@@ -53,7 +53,7 @@ jobs:
           projectPath: client
           tagName: v__VERSION__
           releaseName: Mahjong Mesa v__VERSION__
-          releaseBody: Instaladores para Windows, macOS e Linux.
-          releaseDraft: true
+          releaseBody: Installers for Windows, macOS, and Linux.
+          releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

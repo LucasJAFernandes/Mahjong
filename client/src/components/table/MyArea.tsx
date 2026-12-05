@@ -1,9 +1,10 @@
-import { suggestDiscard, tileName, waitsOf, type Action, type PlayerView, type Tile as TileId } from '@mahjong/shared';
+import { suggestDiscard, waitsOf, type Action, type PlayerView, type Tile as TileId } from '@mahjong/shared';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cx } from '../../lib/cx';
 import { Meld, Tile, TileArt } from '../Tile';
 import { ActionBar } from './ActionBar';
 import { seatWind } from './ScoreBar';
+import { useI18n } from '../../lib/i18n';
 
 interface Props {
   view: PlayerView;
@@ -42,7 +43,7 @@ function HandTile({ face, label, selected, hint, className, delay, onClick }: Ha
           ? '-translate-y-4 [&>svg]:[filter:drop-shadow(0_8px_6px_rgb(0_0_0/.45))_drop-shadow(0_0_7px_rgb(227_187_85/.8))]'
           : 'hover:-translate-y-1.5',
         hint &&
-          "after:absolute after:-top-[9px] after:left-1/2 after:size-2 after:-translate-x-1/2 after:rounded-full after:bg-gold after:shadow-[0_0_10px_var(--color-gold)] after:content-['']",
+        "after:absolute after:-top-[9px] after:left-1/2 after:size-2 after:-translate-x-1/2 after:rounded-full after:bg-gold after:shadow-[0_0_10px_var(--color-gold)] after:content-['']",
         className,
       )}
     >
@@ -61,6 +62,7 @@ function Waits({ children, tiles }: { children: ReactNode; tiles: TileId[] }) {
 }
 
 export function MyArea({ view, seat, hints, resultHidden, onShowResult, send }: Props) {
+  const { t, tileName } = useI18n();
   const playing = view.me >= 0;
   const myTurn = playing && view.phase === 'turn' && view.turn === view.me;
   const hand = view.hands[seat];
@@ -106,20 +108,20 @@ export function MyArea({ view, seat, hints, resultHidden, onShowResult, send }: 
 
   let waits: ReactNode = null;
   if (hints && playing && hand && view.phase !== 'end') {
-    const t = selected === null ? null : tileAt(selected);
-    if (t !== null && t !== undefined) {
+    const selectedTile = selected === null ? null : tileAt(selected);
+    if (selectedTile !== null && selectedTile !== undefined) {
       const rest = drawn === null ? [...hand] : [...hand, drawn];
-      rest.splice(rest.indexOf(t), 1);
+      rest.splice(rest.indexOf(selectedTile), 1);
       const outs = waitsOf(rest, melds.length);
       waits = (
         <Waits tiles={outs}>
-          Se descartares <Tile face={t} />
-          {outs.length ? ' ficas à espera de:' : ' ainda não estás a uma peça de ganhar'}
+          {t('area.afterDiscard')} <Tile face={selectedTile} />
+          {outs.length ? ` ${t('area.waitingFor')}` : t('area.notReady')}
         </Waits>
       );
     } else if (!myTurn && hand.length === 3 * (4 - melds.length) + 1) {
       const outs = waitsOf(hand, melds.length);
-      if (outs.length) waits = <Waits tiles={outs}>Estás à espera de:</Waits>;
+      if (outs.length) waits = <Waits tiles={outs}>{t('area.waitingFor')}</Waits>;
     }
   }
 
@@ -163,7 +165,7 @@ export function MyArea({ view, seat, hints, resultHidden, onShowResult, send }: 
           <HandTile
             key={`drawn-${view.drawSeq}`}
             face={drawn}
-            label={`Peça tirada: ${tileName(drawn)}`}
+            label={t('area.drawnTile', { tile: tileName(drawn) })}
             selected={selected === 'd'}
             hint={hintOnDrawn}
             className="ml-[calc(var(--hand-w)*.45)]! animate-draw"

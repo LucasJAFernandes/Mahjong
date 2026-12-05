@@ -99,6 +99,7 @@ export function registerSockets(io: GameServer, config: Config) {
       const table = new Table(
         newCode(),
         cleanMinFan(data?.minFan),
+        data?.variant === 'chinese' ? 'chinese' : 'hong-kong',
         config,
         (id, state) => io.to(id).emit('table:state', state),
         closeTable,

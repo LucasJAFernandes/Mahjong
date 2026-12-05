@@ -1,129 +1,130 @@
-# 麻 Mahjong Mesa
+# Mahjong Mesa
 
-Mahjong de Hong Kong com 144 peças, bots e mesas online.
-**React + Tailwind** (interface), **Express + Socket.IO** (servidor) e **Tauri** (app instalável).
+Hong Kong Mahjong with 144 tiles, bots, and online tables.
+Built with **React + Tailwind** (client), **Express + Socket.IO** (server), and **Tauri** (desktop app).
 
-## Começar
+## Getting started
 
-Precisas do [Node.js](https://nodejs.org) 22.12 ou mais recente.
+You need [Node.js](https://nodejs.org) 22.12 or later.
 
 ```bash
 npm install
-npm run dev          # abre http://localhost:5173
+npm run dev          # opens http://localhost:5173
 ```
 
-| Comando | O que faz |
+| Command | Description |
 | --- | --- |
-| `npm run dev` | Servidor e site em modo de desenvolvimento |
-| `npm test` | Testes das regras e do servidor |
-| `npm run typecheck` | Verifica os tipos |
-| `npm run build` | Compila o site e o servidor |
-| `npm start` | Corre a versão compilada em http://localhost:3001 |
-| `npm run desktop:dev` | App de desktop em desenvolvimento (precisa de Rust) |
-| `npm run desktop:build` | Cria o instalador para o teu sistema (precisa de Rust) |
+| `npm run dev` | Run the server and website in development mode |
+| `npm test` | Run the game rules and server tests |
+| `npm run typecheck` | Check TypeScript types |
+| `npm run build` | Build the website and server |
+| `npm start` | Run the production server at http://localhost:3001 |
+| `npm run desktop:dev` | Run the desktop app in development mode (requires Rust) |
+| `npm run desktop:build` | Build an installer for your current platform (requires Rust) |
 
-## 1. Publicar o site
+## 1. Deploy the website
 
-O mesmo servidor entrega o site e as mesas online, por isso só publicas uma coisa.
+The same server serves the website and online tables, so you only need to deploy one service.
 
-### Render (tem plano grátis)
+### Render
 
-1. Cria um repositório no GitHub e envia a pasta do projeto:
-   ```bash
-   git init -b main
-   git add .
-   git commit -m "Mahjong Mesa"
-   git remote add origin https://github.com/O_TEU_UTILIZADOR/mahjong-mesa.git
-   git push -u origin main
-   ```
-2. Em [render.com](https://render.com) escolhe **New → Blueprint**, liga o repositório e confirma. O ficheiro `render.yaml` já tem a configuração.
-3. No fim recebes um endereço `https://….onrender.com`. É o teu jogo publicado.
+1. Push this project to a GitHub repository.
+2. In [Render](https://render.com), choose **New → Blueprint**, connect the repository, and confirm the service. The deployment is configured in `render.yaml`.
+3. When the deployment finishes, Render gives you a URL such as `https://your-app.onrender.com`. Check that `https://your-app.onrender.com/api/health` returns `{"ok":true,...}`.
 
-No plano grátis o servidor [adormece após 15 minutos sem tráfego](https://render.com/docs/free) e o acesso seguinte demora cerca de um minuto. As mesas abertas perdem-se quando isso acontece ou quando publicas uma versão nova.
+On Render's free plan, the server [spins down after 15 minutes without traffic](https://render.com/docs/free). The next request can take about a minute, and active tables are lost when the service restarts or is redeployed.
 
-### Outros alojamentos (Railway, Fly.io, VPS…)
+### Other hosts (Railway, Fly.io, VPS, etc.)
 
-Há um `Dockerfile` pronto:
+A `Dockerfile` is included:
 
 ```bash
 docker build -t mahjong-mesa .
 docker run -p 3001:3001 mahjong-mesa
 ```
 
-O alojamento tem de suportar **WebSockets** e correr **uma única instância**, porque as mesas ficam em memória.
+The host must support **WebSockets** and run **a single server instance**, because tables are stored in memory.
 
-## 2. Publicar a app de desktop
+## 2. Desktop releases
 
-A app instalada joga contra bots sem internet. Para o online precisa de saber o endereço do teu site publicado: a variável `VITE_SERVER_URL`.
+The installed app can play against bots offline. To use online tables, the build needs the URL of your deployed server in `VITE_SERVER_URL`.
 
-### Pelo GitHub (Windows, macOS e Linux de uma vez)
+### Build and publish installers with GitHub Actions
 
-1. No repositório: **Settings → Secrets and variables → Actions → Variables** e cria `VITE_SERVER_URL` com o endereço do teu site.
-2. **Settings → Actions → General → Workflow permissions**: escolhe *Read and write*.
-3. Separador **Actions → App de desktop → Run workflow** (ou `git tag v1.0.0 && git push origin v1.0.0`).
-4. Os instaladores aparecem em **Releases** como rascunho. Revê e publica.
+The `Desktop releases` workflow builds desktop installers for **Windows, macOS, and Linux** and attaches them to a published GitHub Release.
 
-### No teu computador
+1. In your GitHub repository, open **Settings → Secrets and variables → Actions → Variables** and add `VITE_SERVER_URL` with your deployed website URL, for example `https://your-app.onrender.com`. The installed app's online mode will be unavailable if this variable is empty.
+2. Make sure the app version in `client/src-tauri/tauri.conf.json` matches the version tag you plan to publish, such as `1.0.0` and `v1.0.0`.
+3. Push the version tag:
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+4. GitHub Actions builds the installers and publishes them under the repository's **Releases** page. Check the workflow run if a release or an installer is missing.
 
-Instala os [pré-requisitos do Tauri](https://v2.tauri.app/start/prerequisites/), cria o ficheiro `client/.env.local`:
+You can also run the workflow manually from **Actions → Desktop releases → Run workflow**.
 
+### Build locally
+
+Install the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) and create `client/.env.local`:
+
+```env
+VITE_SERVER_URL=https://your-app.onrender.com
 ```
-VITE_SERVER_URL=https://o-teu-jogo.onrender.com
-```
 
-e corre `npm run desktop:build`. O instalador fica em `client/src-tauri/target/release/bundle/`.
+Then run `npm run desktop:build`. Installers are written to `client/src-tauri/target/release/bundle/`.
 
-### Telemóvel
+### Mobile
 
-O site já funciona no browser do telemóvel. O Tauri também gera apps [Android e iOS](https://v2.tauri.app/start/prerequisites/#configure-for-mobile-targets) (`npm run tauri -w client -- android init`); os ícones já estão criados, mas essa parte **não foi testada**. iOS só se compila num Mac.
+The website works in mobile browsers. Tauri can also build [Android and iOS apps](https://v2.tauri.app/start/prerequisites/#configure-for-mobile-targets), but mobile builds have **not been tested**. iOS builds require macOS.
 
-## Antes de publicar
+## Before publishing
 
-- [ ] Muda o `identifier` em `client/src-tauri/tauri.conf.json` (`com.mahjongmesa.jogo`) para um teu. Nas lojas não se pode mudar depois.
-- [ ] Confirma o nome e a versão no mesmo ficheiro.
-- [ ] Instaladores sem assinatura mostram avisos no Windows e no macOS. Para os evitar é preciso [assinar o código](https://v2.tauri.app/distribute/).
-- [ ] As lojas de apps exigem conta de programador e, em geral, uma política de privacidade.
+- Change the Tauri `identifier` in `client/src-tauri/tauri.conf.json` from `com.mahjongmesa.jogo` to your own. Store identifiers usually cannot be changed after publishing.
+- Confirm the product name and version in the same file. The version must match the release tag.
+- Unsigned installers show security warnings on Windows and macOS. Code signing can reduce these warnings; see the [Tauri distribution guide](https://v2.tauri.app/distribute/).
+- App stores require developer accounts and generally require a privacy policy.
 
-## Configuração do servidor
+## Server configuration
 
-Variáveis de ambiente (todas opcionais):
+All environment variables are optional:
 
-| Variável | Para quê |
+| Variable | Purpose |
 | --- | --- |
-| `PORT` | Porta (3001 por omissão) |
-| `ALLOWED_ORIGINS` | Só se o site estiver noutro domínio que não o do servidor. Separados por vírgulas |
-| `CLIENT_DIST` | Pasta do site compilado, se a mudares de sítio |
+| `PORT` | Server port (default: `3001`) |
+| `ALLOWED_ORIGINS` | Comma-separated extra origins when the website is hosted on a different domain |
+| `CLIENT_DIST` | Path to the built website if it is stored somewhere else |
 
-## Estrutura
+## Project structure
 
+```text
+shared/              Game rules, scoring, bots, and shared messages
+server/src/          Express + Socket.IO online tables
+client/src/          React + Tailwind interface
+client/src-tauri/    Desktop and mobile app
+.github/workflows/   Tests and desktop release builds
 ```
-shared/              Regras, pontuação, bots e mensagens (usado pelos dois lados)
-server/src/          Express + Socket.IO: mesas online
-client/src/          React + Tailwind: a interface
-client/src-tauri/    App de desktop e telemóvel
-.github/workflows/   Testes e criação dos instaladores
-```
 
-## O que mudou em relação ao ficheiro HTML
+## What changed from the original HTML game
 
-O aspeto, as regras e a pontuação mantêm-se.
+The look, rules, and scoring are preserved.
 
-- **Online:** o original usava as salas do claude.ai, que não existem fora de lá. Agora há um servidor próprio.
-- **Sem batota fácil:** o servidor corre o jogo e cada pessoa só recebe a sua mão. Antes o estado completo chegava a todos os browsers.
-- **Ligações:** recarregar a página devolve-te o lugar; se alguém cair, um bot joga por ele ao fim de 8 segundos; se o anfitrião sair, outra pessoa passa a anfitrião.
-- **Convites:** o botão "Copiar convite" cria um link com o código da mesa.
-- **Sem dependências de internet:** as fontes vão incluídas.
-- **Pequenas correções:** ao "roubar o kong" a peça deixou de aparecer em duas mãos; "Tu ganhou!" passou a "Ganhaste!".
-- As preferências de som, dicas e fan mínimo ficam guardadas.
+- **Online play:** the original relied on claude.ai rooms, which are not available outside that service. This version has its own server.
+- **Private hands:** the server runs the game and sends each player only their own hand; clients do not receive the full game state.
+- **Reconnects:** refreshing can restore your seat. If a player disconnects, a bot takes over after 8 seconds; if the host leaves, another player becomes host.
+- **Invites:** the copy-invite button creates a link containing the table code.
+- **Offline assets:** fonts are bundled with the app.
+- **Saved preferences:** sound, hints, and minimum fan settings are remembered.
 
-## Limitações conhecidas
+## Known limitations
 
-- As mesas vivem em memória: reiniciar o servidor termina os jogos.
-- Não há contas nem classificações.
-- Se alguém continuar ligado mas não jogar na sua vez, a mesa espera por essa pessoa (como no original).
+- Online tables use the host's selected variant, so all players use the same rules and theme. Chinese (MCR) applies its 8-fan minimum, MCR scoring patterns, and settlement in solo and online games. Japanese Mahjong is not implemented yet.
+- Tables are stored in memory, so a server restart ends active games.
+- There are no accounts or leaderboards.
+- If a connected player does not act on their turn, the table waits for them.
 
-## Licenças
+## License
 
-O código deste projeto está disponível sob a licença [MIT](LICENSE).
+The project code is available under the [MIT License](LICENSE).
 
-As fontes Inter e Noto Serif SC têm licença própria, a [SIL Open Font License](client/src/assets/fonts/OFL.txt). As dependências de terceiros mantêm as respetivas licenças.
+The Inter and Noto Serif SC fonts are separately licensed under the [SIL Open Font License](client/src/assets/fonts/OFL.txt). Third-party dependencies retain their own licenses.

@@ -1,20 +1,23 @@
-import { WIND_CH, WIND_PT, type PlayerView } from '@mahjong/shared';
+import { WIND_CH, type PlayerView } from '@mahjong/shared';
 import { cx } from '../../lib/cx';
+import { useI18n } from '../../lib/i18n';
 
 export const seatWind = (view: PlayerView, seat: number) => (seat - view.dealer + 4) % 4;
 
 export function InfoLine({ view }: { view: PlayerView }) {
+  const { t, windName } = useI18n();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-muted [&_b]:text-ink">
       <span>
-        Mão <b>{view.handNo}</b> · Ronda de <b>{WIND_CH[view.rw]} {WIND_PT[view.rw]}</b> · Banqueiro <b>{view.seats[view.dealer]?.name}</b>
+        {t('score.hand')} <b>{view.handNo}</b> · {t('score.round')} <b>{WIND_CH[view.rw]} {windName(view.rw)}</b> · {t('score.dealer')} <b>{view.seats[view.dealer]?.name}</b>
       </span>
-      <span>Fan mínimo <b>{view.minFan}</b></span>
+      <span>{t('score.minFan')} <b>{view.minFan}</b></span>
     </div>
   );
 }
 
 export function ScoreBar({ view }: { view: PlayerView }) {
+  const { t } = useI18n();
   return (
     <div className="grid grid-cols-4 gap-1.5">
       {view.seats.map((s, i) => (
@@ -33,7 +36,7 @@ export function ScoreBar({ view }: { view: PlayerView }) {
             {i === view.dealer && ' · 庄'}
           </b>
           <span className="text-xs text-muted tabular-nums">
-            {view.scores[i]} pts{i === view.me && ' · tu'}
+            {view.scores[i]} {t('common.points')}{i === view.me && ` · ${t('score.you')}`}
           </span>
         </div>
       ))}

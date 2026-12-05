@@ -122,13 +122,13 @@ export const TileSprite = memo(function TileSprite() {
     <svg width="0" height="0" className="absolute" aria-hidden="true">
       <defs>
         <symbol id="mj-base" viewBox="0 0 60 88">
-          <rect x="0" y="6" width="60" height="82" rx="8" fill="#1d7a58" />
+          <rect x="0" y="6" width="60" height="82" rx="8" fill="var(--color-tile-side)" />
           <rect x="0" y="0" width="60" height="82" rx="8" fill={IVORY} />
           <rect x=".75" y=".75" width="58.5" height="80.5" rx="7.5" fill="none" stroke="#cfc3a0" strokeWidth="1.5" />
         </symbol>
         <symbol id="mj-back" viewBox="0 0 60 88">
-          <rect x="0" y="6" width="60" height="82" rx="8" fill="#0f4b36" />
-          <rect x="0" y="0" width="60" height="82" rx="8" fill="#2a9470" />
+          <rect x="0" y="6" width="60" height="82" rx="8" fill="var(--color-tile-side)" />
+          <rect x="0" y="0" width="60" height="82" rx="8" fill="var(--color-tile-back)" />
           <rect x="6" y="6" width="48" height="70" rx="4" fill="none" stroke="#e3bb55" strokeOpacity=".75" strokeWidth="1.6" />
           <path d="M30 18l12 23-12 23-12-23z" fill="none" stroke="#e3bb55" strokeOpacity=".6" strokeWidth="1.4" />
         </symbol>

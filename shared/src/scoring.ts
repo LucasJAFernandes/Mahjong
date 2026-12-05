@@ -1,5 +1,7 @@
 import { counts, isDragon, isHonor, isOrphan, isWind, suitOf, type Tile } from './tiles';
 import type { FanItem, Meld, Score } from './types';
+import { scoreMcrHand } from './mcrScoring';
+import type { GameVariant } from './types';
 
 /** Pontos por número de fans (0 a 13). */
 export const POINTS = [1, 2, 4, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384] as const;
@@ -41,6 +43,7 @@ export interface SeatContext {
 }
 
 export interface WinContext extends SeatContext {
+  winningTile?: Tile;
   selfDraw: boolean;
   flowers: Tile[];
   lastTile: boolean;
@@ -178,7 +181,8 @@ function finish(base: FanItem[], melds: readonly Meld[], ctx: WinContext): Score
 }
 
 /** Melhor pontuação possível para a mão (inclui a peça vencedora), ou null. */
-export function scoreHand(tiles: readonly Tile[], melds: readonly Meld[], ctx: WinContext): Score | null {
+export function scoreHand(tiles: readonly Tile[], melds: readonly Meld[], ctx: WinContext, variant: GameVariant = 'hong-kong'): Score | null {
+  if (variant === 'chinese') return scoreMcrHand(tiles, melds, ctx);
   const w = winDecomps(tiles, melds.length);
   if (!w) return null;
   let best: Score | null = w.orphan ? finish([{ n: 'Treze órfãos', f: 13 }], melds, ctx) : null;

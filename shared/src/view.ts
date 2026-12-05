@@ -8,6 +8,7 @@ export interface PlayerView {
   /** lugar de quem vê; -1 = está apenas a assistir */
   me: number;
   phase: Phase;
+  matchOver: boolean;
   v: number;
   hid: number;
   handNo: number;
@@ -56,6 +57,7 @@ export function viewFor(G: GameState, me: number, claimMs: number = CLAIM_MS): P
   return structuredClone<PlayerView>({
     me,
     phase: G.phase,
+    matchOver: G.matchOver,
     v: G.v,
     hid: G.hid,
     handNo: G.handNo,
@@ -78,15 +80,15 @@ export function viewFor(G: GameState, me: number, claimMs: number = CLAIM_MS): P
     last: G.last,
     claim: c
       ? {
-          id: c.id,
-          tile: c.tile,
-          from: c.from,
-          rob: c.rob,
-          remaining: Math.max(0, c.until - Date.now()),
-          total: claimMs,
-          options: c.opts[me] ?? null,
-          answered: c.res[me] !== undefined,
-        }
+        id: c.id,
+        tile: c.tile,
+        from: c.from,
+        rob: c.rob,
+        remaining: Math.max(0, c.until - Date.now()),
+        total: claimMs,
+        options: c.opts[me] ?? null,
+        answered: c.res[me] !== undefined,
+      }
       : null,
     banner: G.banner,
     result: G.result,

@@ -2,8 +2,8 @@ import type { ButtonHTMLAttributes } from 'react';
 import { cx } from '../lib/cx';
 
 const VARIANTS = {
-  default: 'border-line bg-panel-2 hover:border-white/30 hover:bg-[#1f4636]',
-  active: 'border-gold bg-panel-2 text-gold hover:bg-[#1f4636]',
+  default: 'border-line bg-panel-2 hover:border-white/30 hover:bg-[var(--color-panel-hover)]',
+  active: 'border-gold bg-panel-2 text-gold hover:bg-[var(--color-panel-hover)]',
   primary: 'border-[#c0554b] bg-lacquer text-white hover:bg-lacquer-hi',
   gold: 'border-[#f1d27e] bg-gold text-[#2a2005] hover:bg-[#f0c966]',
 };

@@ -1,6 +1,7 @@
 import type { Tile } from './tiles';
 
 export type Phase = 'lobby' | 'turn' | 'claim' | 'end';
+export type GameVariant = 'hong-kong' | 'chinese';
 
 export interface Seat {
   name: string;
@@ -44,22 +45,24 @@ export interface FanItem {
 
 export interface Score {
   fan: number;
+  /** Fan que conta para o mínimo de vitória (MCR exclui flores). */
+  minimumFan?: number;
   items: FanItem[];
   points: number;
 }
 
 export type HandResult =
   | {
-      win: true;
-      seat: number;
-      from: number | null;
-      wt: Tile;
-      fan: number;
-      items: FanItem[];
-      points: number;
-      pay: number[];
-      rob: boolean;
-    }
+    win: true;
+    seat: number;
+    from: number | null;
+    wt: Tile;
+    fan: number;
+    items: FanItem[];
+    points: number;
+    pay: number[];
+    rob: boolean;
+  }
   | { win: false; pay: number[] };
 
 export interface Claim {
@@ -80,7 +83,9 @@ export interface Banner {
 }
 
 export interface GameState {
+  variant: GameVariant;
   phase: Phase;
+  matchOver: boolean;
   seats: Seat[];
   scores: number[];
   dealer: number;

@@ -1,4 +1,4 @@
-import { BOT_NAMES, createGame, viewFor, type Action, type Game, type Seat, type TableState } from '@mahjong/shared';
+import { BOT_NAMES, createGame, viewFor, type Action, type Game, type GameVariant, type Seat, type TableState } from '@mahjong/shared';
 import type { Config } from './config';
 
 export interface Member {
@@ -31,16 +31,18 @@ export class Table {
   constructor(
     readonly code: string,
     minFan: number,
+    readonly variant: GameVariant,
     private readonly config: Config,
     private readonly send: SendState,
     private readonly onEmpty: (table: Table) => void,
   ) {
     this.game = createGame({
+      variant,
       onChange: () => this.broadcast(),
       speed: config.botSpeed,
       claimMs: config.claimMs,
     });
-    this.game.state.minFan = minFan;
+    this.game.state.minFan = variant === 'chinese' ? 8 : minFan;
   }
 
   get phase() {
@@ -172,6 +174,7 @@ export class Table {
       if (!m.socketId) continue;
       this.send(m.socketId, {
         code: this.code,
+        variant: this.variant,
         isHost: m.token === this.hostToken,
         seats,
         spectators,
@@ -208,7 +211,7 @@ export class Table {
   }
 
   setMinFan(token: string, minFan: number) {
-    if (token !== this.hostToken || this.phase !== 'lobby') return;
+    if (this.variant === 'chinese' || token !== this.hostToken || this.phase !== 'lobby') return;
     this.game.setMinFan(minFan);
   }
 

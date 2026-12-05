@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 import { randomUUID } from 'node:crypto';
-import type { ClientToServerEvents, Reply, ServerToClientEvents, TableState } from '@mahjong/shared';
+import type { ClientToServerEvents, GameVariant, Reply, ServerToClientEvents, TableState } from '@mahjong/shared';
 import { io, type Socket } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { createApp } from '../src/app';
@@ -34,8 +34,8 @@ async function client(token: string = randomUUID(), extra: object = {}): Promise
   return c;
 }
 
-const create = (c: Client, name: string) =>
-  new Promise<Reply<{ code: string }>>((r) => c.emit('table:create', { name, minFan: 1 }, r));
+const create = (c: Client, name: string, variant: GameVariant = 'hong-kong') =>
+  new Promise<Reply<{ code: string }>>((r) => c.emit('table:create', { name, minFan: 1, variant }, r));
 const join = (c: Client, code: string, name: string) =>
   new Promise<Reply<{ code: string }>>((r) => c.emit('table:join', { code, name }, r));
 
@@ -58,6 +58,19 @@ async function twoPlayers() {
 }
 
 describe('mesas online', () => {
+  test('a variante escolhida pelo anfitrião é enviada a todos os jogadores', async () => {
+    const a = await client();
+    const b = await client();
+    const made = await create(a, 'Ana', 'chinese');
+    if (!made.ok) throw new Error(made.error);
+    await join(b, made.code, 'Rui');
+    await until(() => a.state?.variant === 'chinese' && b.state?.variant === 'chinese');
+    expect(a.state!.variant).toBe('chinese');
+    expect(b.state!.variant).toBe('chinese');
+    expect(a.state!.view.minFan).toBe(8);
+    expect(b.state!.view.minFan).toBe(8);
+  });
+
   test('criar, entrar e preencher com bots', async () => {
     const { a, b } = await twoPlayers();
     expect(a.state!.isHost).toBe(true);

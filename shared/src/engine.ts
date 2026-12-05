@@ -1,12 +1,13 @@
 import { botClaimChoice, suggestDiscard } from './ai';
 import { DEAD_WALL, scoreHand, type WinContext } from './scoring';
 import { counts, isFlower, isValidTile, newWall, sortTiles, type Tile } from './tiles';
-import type { Action, Claim, ClaimOption, ClaimResponse, GameState, Seat, TurnOption } from './types';
+import type { Action, Claim, ClaimOption, ClaimResponse, GameState, GameVariant, Seat, TurnOption } from './types';
 
 export const CLAIM_MS = 12_000;
 export const START_SCORE = 1000;
 
 export interface GameOptions {
+  variant?: GameVariant;
   /** chamado sempre que o estado muda */
   onChange?: () => void;
   /** chamado antes de distribuir a mão seguinte (para sentar quem espera) */
@@ -37,13 +38,15 @@ export function createGame(options: GameOptions = {}) {
   const random = options.random ?? Math.random;
 
   const G: GameState = {
+    variant: options.variant ?? 'hong-kong',
+    matchOver: false,
     phase: 'lobby',
     seats: [],
     scores: four(() => START_SCORE),
     dealer: 0,
     rw: 0,
     handNo: 0,
-    minFan: 1,
+    minFan: options.variant === 'chinese' ? 8 : 1,
     wall: [],
     hands: four<Tile[]>(() => []),
     melds: four(() => []),
@@ -79,10 +82,16 @@ export function createGame(options: GameOptions = {}) {
       rw: G.rw,
       selfDraw,
       flowers: G.flowers[seat]!,
-      lastTile: selfDraw && G.wall.length === DEAD_WALL,
+      lastTile: G.wall.length === DEAD_WALL,
       kongDraw: selfDraw && G.kongDraw,
       robKong,
     };
+  }
+
+  function meetsMinimum(score: ReturnType<typeof scoreHand>) {
+    if (!score) return false;
+    const fan = G.variant === 'chinese' ? score.minimumFan ?? score.fan : score.fan;
+    return fan >= G.minFan;
   }
 
   function push() {
@@ -97,7 +106,7 @@ export function createGame(options: GameOptions = {}) {
   }
 
   function draw(seat: number, fromBack: boolean): Tile | null {
-    for (;;) {
+    for (; ;) {
       if (G.wall.length <= DEAD_WALL) return null;
       const t = (fromBack ? G.wall.pop() : G.wall.shift())!;
       if (isFlower(t)) {
@@ -113,8 +122,9 @@ export function createGame(options: GameOptions = {}) {
   function turnOptions(seat: number): TurnOption[] {
     const all = withDrawn(seat);
     const out: TurnOption[] = [];
-    const r = scoreHand(all, G.melds[seat]!, winContext(seat, true));
-    if (r && r.fan >= G.minFan) out.push({ t: 'hu', fan: r.fan });
+    const winningTile = G.drawn ?? all.at(-1)!;
+    const r = scoreHand(all, G.melds[seat]!, { ...winContext(seat, true), winningTile }, G.variant);
+    if (meetsMinimum(r)) out.push({ t: 'hu', fan: r!.fan });
     const c = counts(all);
     for (let t = 0; t < 34; t++) if (c[t] === 4) out.push({ t: 'ckong', tile: t });
     for (const m of G.melds[seat]!) {
@@ -199,8 +209,8 @@ export function createGame(options: GameOptions = {}) {
       const hand = G.hands[s]!;
       const c = counts(hand);
       const o: ClaimOption[] = [];
-      const r = scoreHand([...hand, t], G.melds[s]!, winContext(s, false));
-      if (r && r.fan >= G.minFan) o.push({ t: 'hu', fan: r.fan });
+      const r = scoreHand([...hand, t], G.melds[s]!, { ...winContext(s, false), winningTile: t }, G.variant);
+      if (meetsMinimum(r)) o.push({ t: 'hu', fan: r!.fan });
       if (c[t]! >= 3) o.push({ t: 'kong' });
       if (c[t]! >= 2) o.push({ t: 'pung' });
       // só o jogador seguinte pode fazer chow
@@ -305,8 +315,8 @@ export function createGame(options: GameOptions = {}) {
     const opts: Record<number, ClaimOption[]> = {};
     for (let n = 1; n < 4; n++) {
       const s = (seat + n) % 4;
-      const r = scoreHand([...G.hands[s]!, t], G.melds[s]!, winContext(s, false, true));
-      if (r && r.fan >= G.minFan) opts[s] = [{ t: 'hu', fan: r.fan }];
+      const r = scoreHand([...G.hands[s]!, t], G.melds[s]!, { ...winContext(s, false, true), winningTile: t }, G.variant);
+      if (meetsMinimum(r)) opts[s] = [{ t: 'hu', fan: r!.fan }];
     }
     if (!Object.keys(opts).length) return finishAddedKong(seat, t);
     G.topts = [];
@@ -331,8 +341,8 @@ export function createGame(options: GameOptions = {}) {
   function win(seat: number, from: number | null, claimed?: Tile, rob = false) {
     const selfDraw = from == null;
     const wt = selfDraw ? G.drawn! : claimed!;
-    const r = scoreHand([...G.hands[seat]!, wt], G.melds[seat]!, winContext(seat, selfDraw, rob));
-    if (!r) return;
+    const r = scoreHand([...G.hands[seat]!, wt], G.melds[seat]!, { ...winContext(seat, selfDraw, rob), winningTile: wt }, G.variant);
+    if (!r || !meetsMinimum(r)) return;
 
     if (rob) {
       // a peça roubada sai da mão de quem tentou o kong
@@ -344,7 +354,14 @@ export function createGame(options: GameOptions = {}) {
 
     const pay = [0, 0, 0, 0];
     const dealer = G.dealer;
-    if (selfDraw) {
+    if (G.variant === 'chinese') {
+      for (let s = 0; s < 4; s++) {
+        if (s === seat) continue;
+        const amount = 8 + (selfDraw || s === from ? r.fan : 0);
+        pay[s]! -= amount;
+        pay[seat]! += amount;
+      }
+    } else if (selfDraw) {
       for (let s = 0; s < 4; s++) {
         if (s === seat) continue;
         let a = Math.max(1, Math.ceil(r.points / 2));
@@ -362,6 +379,7 @@ export function createGame(options: GameOptions = {}) {
 
     G.result = { win: true, seat, from, wt, fan: r.fan, items: r.items, points: r.points, pay, rob };
     G.phase = 'end';
+    G.matchOver = G.variant === 'chinese' && G.handNo >= 16;
     showBanner(seat, 'Hu!');
     G.claim = null;
     G.topts = [];
@@ -371,6 +389,7 @@ export function createGame(options: GameOptions = {}) {
   function endDraw() {
     G.result = { win: false, pay: [0, 0, 0, 0] };
     G.phase = 'end';
+    G.matchOver = G.variant === 'chinese' && G.handNo >= 16;
     G.claim = null;
     G.topts = [];
     showBanner(G.turn, 'Empate');
@@ -468,12 +487,13 @@ export function createGame(options: GameOptions = {}) {
       G.dealer = 0;
       G.rw = 0;
       G.handNo = 0;
+      G.matchOver = false;
       newHand();
     },
     nextHand() {
-      if (G.phase !== 'end') return;
+      if (G.phase !== 'end' || G.matchOver) return;
       const r = G.result;
-      const dealerStays = r && (!r.win || r.seat === G.dealer);
+      const dealerStays = G.variant === 'chinese' ? false : r && (!r.win || r.seat === G.dealer);
       if (!dealerStays) {
         G.dealer = (G.dealer + 1) % 4;
         if (G.dealer === 0) G.rw = (G.rw + 1) % 4;
@@ -494,7 +514,7 @@ export function createGame(options: GameOptions = {}) {
       push();
     },
     setMinFan(n: number) {
-      G.minFan = n;
+      G.minFan = G.variant === 'chinese' ? 8 : n;
       push();
     },
     destroy() {

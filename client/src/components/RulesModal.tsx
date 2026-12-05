@@ -1,15 +1,16 @@
-import { FANS, POINTS } from '@mahjong/shared';
+import { FANS, MCR_FANS, POINTS, type GameVariant } from '@mahjong/shared';
 import { useEffect, useState, type ReactNode } from 'react';
 import { cx } from '../lib/cx';
+import { useI18n } from '../lib/i18n';
 import { Button } from './Button';
 import { Overlay } from './Overlay';
 import { Tiles } from './Tile';
 
 const TABS = [
-  ['jogar', 'Como jogar'],
-  ['pecas', 'As peças'],
-  ['fans', 'Fans e pontos'],
-  ['dicas', 'Dicas'],
+  ['play', 'rules.tab.play'],
+  ['tiles', 'rules.tab.tiles'],
+  ['fans', 'rules.tab.fans'],
+  ['tips', 'rules.tab.tips'],
 ] as const;
 
 type Tab = (typeof TABS)[number][0];
@@ -40,88 +41,76 @@ function TileGrid({ from, to }: { from: number; to: number }) {
 }
 
 function HowToPlay() {
+  const { t } = useI18n();
   return (
     <>
-      <Section title="Objetivo">
-        <p>Formar uma mão de <b>4 grupos + 1 par</b> (14 peças). Um grupo é um <b>trio</b> (3 iguais, "pung") ou uma <b>sequência</b> (3 seguidas do mesmo naipe, "chow"). Um <b>kong</b> são 4 iguais e conta como um grupo.</p>
+      <Section title={t('rules.objective.title')}><p>{t('rules.objective.body')}</p></Section>
+      <Section title={t('rules.setup.title')}><p>{t('rules.setup.body')}</p></Section>
+      <Section title={t('rules.turn.title')}>
+        <ol><li>{t('rules.turn.1')}</li><li>{t('rules.turn.2')}</li><li>{t('rules.turn.3')}</li></ol>
       </Section>
-      <Section title="Preparação">
-        <p>Usam-se 144 peças. Cada jogador recebe 13. O <b>banqueiro</b> (marcado com 庄, começa em Leste) tira primeiro e joga com 14. Flores e estações não fazem parte da mão: são mostradas ao lado e substituídas automaticamente por uma peça do fim do muro.</p>
-      </Section>
-      <Section title="A tua vez">
-        <ol>
-          <li>Tiras uma peça do muro.</li>
-          <li>Se completas a mão, carrega em <b>Hu!</b> (auto-tirada).</li>
-          <li>Senão, descartas uma peça: toca nela para a levantar e toca outra vez para a deitar fora.</li>
-        </ol>
-      </Section>
-      <Section title="Reclamar um descarte">
-        <p>Sempre que alguém descarta, tens cerca de 12 segundos para reclamar a peça se ela te serve:</p>
+      <Section title={t('rules.claim.title')}>
+        <p>{t('rules.claim.intro')}</p>
         <ul>
-          <li><b>Hu</b>: completa a tua mão. Tem prioridade sobre tudo.</li>
-          <li><b>Pung / Kong</b>: tens 2 ou 3 iguais. Qualquer jogador pode reclamar.</li>
-          <li><b>Chow</b>: faz uma sequência. Só o jogador imediatamente a seguir a quem descartou.</li>
+          <li>{t('rules.claim.hu')}</li>
+          <li>{t('rules.claim.pung')}</li>
+          <li>{t('rules.claim.chow')}</li>
         </ul>
-        <p>Ordem de prioridade: Hu, depois Pung/Kong, depois Chow. Depois de reclamares mostras o grupo e descartas uma peça (sem tirar do muro, exceto no kong).</p>
+        <p>{t('rules.claim.order')}</p>
       </Section>
-      <Section title="Kongs">
-        <p>Podes fazer kong com 4 peças iguais na mão (fechado), reclamando um descarte com 3 iguais, ou juntando a 4.ª a um pung teu. Depois do kong tiras uma peça de substituição. Se alguém precisa dessa peça para ganhar quando fazes kong sobre um pung, pode "roubar o kong".</p>
-      </Section>
-      <Section title="Ganhar">
-        <p>Precisas de pelo menos o <b>fan mínimo</b> da mesa (1 ou 3). Ganhas por <b>auto-tirada</b> (peça do muro) ou por <b>descarte</b> de outro jogador.</p>
-      </Section>
-      <Section title="Fim da mão e banqueiro">
-        <p>Se o muro acabar (ficam 14 peças de reserva), a mão empata. O banqueiro repete se ganhar ou se houver empate; caso contrário o lugar de banqueiro passa ao jogador seguinte. Depois de os 4 jogadores serem banqueiros, o vento da ronda avança (Leste, Sul, Oeste, Norte).</p>
-      </Section>
-      <Section title="Pagamentos">
-        <p>Cada fan tem um valor em pontos (ver "Fans e pontos"). Se ganhas por <b>descarte</b>, quem descartou paga tudo. Se ganhas por <b>auto-tirada</b>, cada um dos outros 3 paga metade. Se o banqueiro ganha ou paga, esse pagamento é dobrado. Todos começam com 1000 pontos.</p>
-      </Section>
-      <Section title="Vocabulário">
-        <p><b>Hu</b> = ganhar · <b>Pung</b> = trio · <b>Chow</b> = sequência · <b>Kong</b> = quatro iguais · <b>Fan</b> = ponto de combinação.</p>
-      </Section>
+      <Section title={t('rules.kongs.title')}><p>{t('rules.kongs.body')}</p></Section>
+      <Section title={t('rules.win.title')}><p>{t('rules.win.body')}</p></Section>
+      <Section title={t('rules.end.title')}><p>{t('rules.end.body')}</p></Section>
+      <Section title={t('rules.payments.title')}><p>{t('rules.payments.body')}</p></Section>
+      <Section title={t('rules.glossary.title')}><p>{t('rules.glossary.body')}</p></Section>
     </>
   );
 }
 
 function Pieces() {
+  const { t } = useI18n();
   return (
     <>
-      <Section title="Caracteres (万)"><TileGrid from={0} to={9} /></Section>
-      <Section title="Círculos (筒)"><TileGrid from={9} to={18} /></Section>
-      <Section title="Bambus (索)"><TileGrid from={18} to={27} /></Section>
-      <Section title="Ventos">
-        <p>Leste, Sul, Oeste, Norte. Só fazem trios e pares, nunca sequências.</p>
+      <Section title={t('rules.tiles.characters')}><TileGrid from={0} to={9} /></Section>
+      <Section title={t('rules.tiles.circles')}><TileGrid from={9} to={18} /></Section>
+      <Section title={t('rules.tiles.bamboo')}><TileGrid from={18} to={27} /></Section>
+      <Section title={t('rules.tiles.winds')}>
+        <p>{t('rules.tiles.windsBody')}</p>
         <TileGrid from={27} to={31} />
       </Section>
-      <Section title="Dragões">
-        <p>Vermelho, verde e branco. Também só fazem trios e pares.</p>
+      <Section title={t('rules.tiles.dragons')}>
+        <p>{t('rules.tiles.dragonsBody')}</p>
         <TileGrid from={31} to={34} />
       </Section>
-      <Section title="Flores e estações">
-        <p>Valem fan se o número corresponder ao teu vento (Leste 1, Sul 2, Oeste 3, Norte 4). Não fazem parte da mão.</p>
+      <Section title={t('rules.tiles.flowers')}>
+        <p>{t('rules.tiles.flowersBody')}</p>
         <TileGrid from={34} to={42} />
       </Section>
     </>
   );
 }
 
-function Fans() {
+function Fans({ variant }: { variant: GameVariant }) {
+  const { t, fanName, fanDescription } = useI18n();
+  const rows = variant === 'chinese'
+    ? MCR_FANS.map(({ name, fan }) => [name, fan, ''] as const)
+    : FANS;
   return (
     <>
-      <Section title="Combinações">
+      <Section title={t('rules.fans.title')}>
         <table className="w-full border-collapse text-[13px]">
           <tbody>
-            {FANS.map(([name, fan, description]) => (
-              <tr key={name}>
+            {rows.map(([name, fan, description], index) => (
+              <tr key={index}>
                 <td className={num}>{fan} fan</td>
-                <td className={cell}><b>{name}</b><br /><span className="text-muted">{description}</span></td>
+                <td className={cell}><b>{fanName(name)}</b>{description && <><br /><span className="text-muted">{fanDescription(description)}</span></>}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="text-[12.5px] text-muted">Os fans somam-se. O máximo é 13 (limite).</p>
+        <p className="text-[12.5px] text-muted">{t(variant === 'chinese' ? 'rules.mcr.patterns' : 'rules.fans.summary')}</p>
       </Section>
-      <Section title="Valor em pontos">
+      {variant !== 'chinese' && <Section title={t('rules.points.title')}>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-[13px]">
             <tbody>
@@ -130,41 +119,54 @@ function Fans() {
             </tbody>
           </table>
         </div>
-        <p className="text-[12.5px] text-muted">Linha de cima: fans. Linha de baixo: pontos.</p>
-      </Section>
+        <p className="text-[12.5px] text-muted">{t('rules.points.caption')}</p>
+      </Section>}
     </>
   );
 }
 
 function Tips() {
+  const { t } = useI18n();
   return (
     <>
-      <Section title="Para o primeiro jogo">
+      <Section title={t('rules.tips.firstGame')}>
         <ul>
-          <li>Escolhe um naipe e tenta juntar peças dele. Ventos e dragões do mesmo valor ajudam muito.</li>
-          <li>Descarta primeiro ventos e dragões soltos, e peças isoladas nas pontas (1 e 9).</li>
-          <li>Guarda pares: são o caminho mais rápido para trios.</li>
-          <li>Olha para os descartes dos outros. Se alguém reclamou 4-5 de bambu, não largues 3 ou 6 de bambu.</li>
-          <li>Peças que já saíram muitas vezes são mais seguras de descartar.</li>
+          <li>{t('rules.tips.1')}</li><li>{t('rules.tips.2')}</li><li>{t('rules.tips.3')}</li><li>{t('rules.tips.4')}</li><li>{t('rules.tips.5')}</li>
         </ul>
       </Section>
-      <Section title="Ajuda desta mesa">
+      <Section title={t('rules.tips.tableHelp')}>
         <ul>
-          <li><b>Ponto dourado</b> numa peça: sugestão de descarte.</li>
-          <li>Ao levantares uma peça vês a que peças ficas à espera se a descartares.</li>
-          <li>Quando estás a uma peça de ganhar, a mesa mostra quais as que te servem.</li>
-          <li>Podes desligar tudo no botão "Dicas".</li>
+          <li>{t('rules.tips.6')}</li><li>{t('rules.tips.7')}</li><li>{t('rules.tips.8')}</li><li>{t('rules.tips.9')}</li>
         </ul>
       </Section>
     </>
   );
 }
 
-const BODY: Record<Tab, () => ReactNode> = { jogar: HowToPlay, pecas: Pieces, fans: Fans, dicas: Tips };
+function McrRules() {
+  const { t } = useI18n();
+  return (
+    <>
+      <Section title={t('rules.mcr.title')}>
+        <p>{t('rules.mcr.intro')}</p>
+        <p>{t('rules.mcr.minimum')}</p>
+        <p>{t('rules.mcr.patterns')}</p>
+      </Section>
+      <Section title={t('rules.payments.title')}><p>{t('rules.mcr.payments')}</p></Section>
+    </>
+  );
+}
 
-export function RulesModal({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<Tab>('jogar');
-  const Body = BODY[tab];
+export function RulesModal({ onClose, variant }: { onClose: () => void; variant: GameVariant }) {
+  const { t } = useI18n();
+  const [tab, setTab] = useState<Tab>('play');
+  const body = tab === 'play'
+    ? variant === 'chinese' ? <McrRules /> : <HowToPlay />
+    : tab === 'tiles'
+      ? <Pieces />
+      : tab === 'fans'
+        ? <Fans variant={variant} />
+        : <Tips />;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -173,19 +175,19 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   return (
-    <Overlay label="Regras" onDismiss={onClose} className={text}>
+    <Overlay label={t('rules.label')} onDismiss={onClose} className={text}>
       <div className="flex flex-wrap items-baseline justify-between gap-2.5">
-        <h2 className="mb-1.5 text-2xl text-ink">Regras</h2>
-        <Button small onClick={onClose}>Fechar</Button>
+        <h2 className="mb-1.5 text-2xl text-ink">{t('rules.label')}</h2>
+        <Button small onClick={onClose}>{t('rules.close')}</Button>
       </div>
       <div className="mt-2 mb-3 flex flex-wrap gap-1.5">
-        {TABS.map(([id, label]) => (
+        {TABS.map(([id, labelKey]) => (
           <Button key={id} small className={cx('text-ink', tab === id && 'text-gold!')} variant={tab === id ? 'active' : 'default'} onClick={() => setTab(id)}>
-            {label}
+            {t(labelKey)}
           </Button>
         ))}
       </div>
-      <Body />
+      {body}
     </Overlay>
   );
 }

@@ -2,6 +2,7 @@ import type { Action, ClaimOption, PlayerView, Tile as TileId } from '@mahjong/s
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Button } from '../Button';
 import { Tile } from '../Tile';
+import { useI18n } from '../../lib/i18n';
 
 interface Props {
   view: PlayerView;
@@ -45,13 +46,14 @@ function claimLabel(option: ClaimOption, tile: TileId): ReactNode {
 }
 
 export function ActionBar({ view, myTurn, hasSelection, resultHidden, onDiscard, onShowResult, send }: Props) {
+  const { t } = useI18n();
   const name = (i: number) => view.seats[i]?.name;
 
   if (view.phase === 'end') {
-    return <Bar>{resultHidden && <Button variant="gold" onClick={onShowResult}>Ver resultado</Button>}</Bar>;
+    return <Bar>{resultHidden && <Button variant="gold" onClick={onShowResult}>{t('action.showResult')}</Button>}</Bar>;
   }
   if (view.me < 0) {
-    return <Bar><Message>Estás a ver a partida. Entras na próxima mão se houver lugar.</Message></Bar>;
+    return <Bar><Message>{t('action.spectating')}</Message></Bar>;
   }
 
   if (myTurn) {
@@ -66,13 +68,13 @@ export function ActionBar({ view, myTurn, hasSelection, resultHidden, onDiscard,
             </Button>
           ),
         )}
-        {hasSelection && <Button variant="gold" onClick={onDiscard}>Descartar</Button>}
+        {hasSelection && <Button variant="gold" onClick={onDiscard}>{t('action.discard')}</Button>}
         <Message>
           {hasSelection
-            ? 'Toca outra vez na peça para a descartar.'
+            ? t('action.selectAgain')
             : view.drawn === null
-              ? 'Escolhe uma peça para descartar.'
-              : 'A tua vez: toca numa peça para a escolher.'}
+              ? t('action.chooseDiscard')
+              : t('action.yourTurn')}
         </Message>
       </Bar>
     );
@@ -89,7 +91,7 @@ export function ActionBar({ view, myTurn, hasSelection, resultHidden, onDiscard,
                 {claimLabel(o, claim.tile)}
               </Button>
             ))}
-            <Button onClick={() => send({ k: 'pass' })}>Passar</Button>
+            <Button onClick={() => send({ k: 'pass' })}>{t('action.pass')}</Button>
           </Bar>
           <ClaimTimer key={claim.id} remaining={claim.remaining} total={claim.total} />
         </>
@@ -99,14 +101,14 @@ export function ActionBar({ view, myTurn, hasSelection, resultHidden, onDiscard,
       <Bar>
         <Message>
           {claim.options
-            ? 'A aguardar os outros jogadores…'
+            ? t('action.waitingPlayers')
             : claim.rob
-              ? `Kong de ${name(claim.from)}: a verificar se alguém ganha…`
-              : `${name(claim.from)} descartou. A ver se alguém reclama…`}
+              ? t('action.robKong', { name: name(claim.from) ?? '' })
+              : t('action.discarded', { name: name(claim.from) ?? '' })}
         </Message>
       </Bar>
     );
   }
 
-  return <Bar><Message>Vez de {name(view.turn)}…</Message></Bar>;
+  return <Bar><Message>{t('action.turn', { name: name(view.turn) ?? '' })}</Message></Bar>;
 }

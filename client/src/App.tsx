@@ -1,5 +1,5 @@
 import { cleanCode, cleanMinFan, cleanNick, NICK_MAX } from '@mahjong/shared';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Home } from './components/Home';
 import { Lobby } from './components/Lobby';
 import { ResultModal } from './components/ResultModal';
@@ -15,10 +15,16 @@ import { useSoloGame } from './hooks/useSoloGame';
 import { ONLINE_AVAILABLE } from './lib/env';
 import { setSoundEnabled } from './lib/sound';
 import { session } from './lib/storage';
+import { useI18n } from './lib/i18n';
 
 const invitedTo = () => cleanCode(new URLSearchParams(location.search).get('mesa'));
 
 export function App() {
+  const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
+  const [variantPref, setVariant] = usePreference('mj_variant', 'hong-kong');
+  const preferredVariant = variantPref === 'chinese' ? 'chinese' : 'hong-kong';
   const [nick, setNick] = usePreference('mj_nick', '');
   const [minFan, setMinFan] = usePreference('mj_minfan', '1');
   const [hintsPref, setHints] = usePreference('mj_hints', 'on');
@@ -37,14 +43,19 @@ export function App() {
 
   const view = solo.view ?? online.table?.view ?? null;
   const table = solo.view ? null : online.table;
+  const variant = table?.variant ?? preferredVariant;
   const playing = !!view && view.phase !== 'lobby';
   const resultHidden = !!view && hiddenResult === view.hid;
   useGameEffects(view);
 
+  useEffect(() => {
+    document.documentElement.dataset.variant = variant;
+  }, [variant]);
+
   // depois de recarregar a página, voltar à mesa onde estava
   useEffect(() => {
     const saved = session.read(SAVED_TABLE);
-    if (saved && ONLINE_AVAILABLE) join(saved, cleanNick(nick) || 'Jogador');
+    if (saved && ONLINE_AVAILABLE) join(saved, cleanNick(nick) || tRef.current('default.player'));
     // só ao abrir a aplicação
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [join]);
@@ -70,16 +81,18 @@ export function App() {
         nick={nick}
         minFan={cleanMinFan(minFan)}
         initialCode={invite}
-        busy={online.busy}
+        variant={preferredVariant}
+        onVariant={(next) => setVariant(next)}
         onNick={(v) => setNick(v.slice(0, NICK_MAX))}
         onMinFan={(v) => setMinFan(String(v))}
         onSolo={() => {
           online.leave();
           setHiddenResult(null);
-          solo.start(cleanNick(nick) || 'Tu', cleanMinFan(minFan));
+          solo.start(cleanNick(nick) || t('default.you'), cleanMinFan(minFan), preferredVariant);
         }}
-        onCreate={() => online.create(cleanNick(nick) || 'Jogador', cleanMinFan(minFan))}
-        onJoin={(code) => online.join(code, cleanNick(nick) || 'Jogador')}
+        onCreate={() => online.create(cleanNick(nick) || t('default.player'), cleanMinFan(minFan), preferredVariant)}
+        onJoin={(code) => online.join(code, cleanNick(nick) || t('default.player'))}
+        busy={online.busy ? t(online.busy) : null}
         onCancel={online.leave}
       />
     );
@@ -113,23 +126,25 @@ export function App() {
         />
         {table && online.reconnecting && (
           <p role="status" className="rounded-[10px] border border-gold-dim bg-inset px-3 py-2 text-center text-[13px] text-gold">
-            A restabelecer a ligação…
+            {t('app.reconnecting')}
           </p>
         )}
         <main className="flex flex-col gap-3">{screen}</main>
       </div>
 
       {showRules ? (
-        <RulesModal onClose={closeRules} />
+        <RulesModal onClose={closeRules} variant={variant} />
       ) : (
         playing && view.phase === 'end' && view.result && !resultHidden && (
           <ResultModal
             key={view.hid}
             view={view}
-            canContinue={!!solo.view || !!table?.isHost}
+            variant={variant}
+            canContinue={!view.matchOver && (!!solo.view || !!table?.isHost)}
+            matchOver={view.matchOver}
             onNext={solo.view ? solo.nextHand : online.nextHand}
+            onFinish={solo.view || view.matchOver ? leave : online.toLobby}
             onHide={() => setHiddenResult(view.hid)}
-            onFinish={solo.view ? leave : online.toLobby}
           />
         )
       )}
